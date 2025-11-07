@@ -153,3 +153,23 @@ for i in range(10000):
     output = model(x)  # (batch, )
 t2 = time.time()
 print(f"PolynomialActivationV3 (GPU): {t2-t1} s")
+
+
+
+
+"""
+loop 1
+PolynomialActivationV2 (CPU): 0.003139019012451172 s
+PolynomialActivationV2 (GPU): 0.044914960861206055 s
+PolynomialActivationV3 (GPU): 0.3299837112426758 s
+
+loop 1000
+PolynomialActivationV2 (CPU): 0.7796316146850586 s
+PolynomialActivationV2 (GPU): 0.12175631523132324 s
+PolynomialActivationV3 (GPU): 0.09793972969055176 s
+
+loop 10000
+PolynomialActivationV2 (CPU): 7.595098495483398 s
+PolynomialActivationV2 (GPU): 1.1577231884002686 s
+PolynomialActivationV3 (GPU): 0.9719736576080322 s
+"""
