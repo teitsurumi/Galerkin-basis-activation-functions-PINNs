@@ -1,5 +1,3 @@
 # Galerkin-basis-activation-functions-PINNs
 
-(branch) test the applicability
-
-To be merged to the main branch
+A PyTorch implementation of Galerkin basis activation functions for PINNs
