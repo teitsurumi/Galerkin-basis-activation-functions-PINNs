@@ -3,7 +3,17 @@ from torch import nn
 import triton
 import triton.language as tl
 
+import time
+
+import sys
+from pathlib import Path
+parent_dir = Path(__file__).resolve().parent.parent
+if str(parent_dir) not in sys.path:
+    sys.path.insert(0, str(parent_dir))
+
 from utils.activation import PolynomialActivationV1, PolynomialActivationV2
+
+
 
 # Triton 内核：高效计算多项式幂次
 @triton.jit
@@ -59,9 +69,87 @@ class PolynomialActivationV3(nn.Module):
         return (poly * self.coefficients).sum(dim=-1)
 
 
-# 初始化
+device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+
+#####################################################################################
+print("loop 1")
 model = PolynomialActivationV2(input_size=32, n_degree=5)
 x = torch.randn(1024, 32)  # (batch, input_size)
-
-# 前向传播
+t1 = time.time()
 output = model(x)  # (batch, )
+t2 = time.time()
+print(f"PolynomialActivationV2 (CPU): {t2-t1} s")
+
+
+model = PolynomialActivationV2(input_size=32, n_degree=5).to(device)
+x = torch.randn(1024, 32).to(device)  # (batch, input_size)
+t1 = time.time()
+output = model(x)  # (batch, )
+t2 = time.time()
+print(f"PolynomialActivationV2 (GPU): {t2-t1} s")
+
+
+model = PolynomialActivationV3(input_size=32, n_degree=5).to(device)
+x = torch.randn(1024, 32).to(device)  # (batch, input_size)
+t1 = time.time()
+output = model(x)  # (batch, )
+t2 = time.time()
+print(f"PolynomialActivationV3 (GPU): {t2-t1} s")
+
+
+#####################################################################################
+print("\nloop 1000")
+model = PolynomialActivationV2(input_size=32, n_degree=5)
+x = torch.randn(1024, 32)  # (batch, input_size)
+t1 = time.time()
+for i in range(1000):
+    output = model(x)  # (batch, )
+t2 = time.time()
+print(f"PolynomialActivationV2 (CPU): {t2-t1} s")
+
+
+model = PolynomialActivationV2(input_size=32, n_degree=5).to(device)
+x = torch.randn(1024, 32).to(device)  # (batch, input_size)
+t1 = time.time()
+for i in range(1000):
+    output = model(x)  # (batch, )
+t2 = time.time()
+print(f"PolynomialActivationV2 (GPU): {t2-t1} s")
+
+
+model = PolynomialActivationV3(input_size=32, n_degree=5).to(device)
+x = torch.randn(1024, 32).to(device)  # (batch, input_size)
+t1 = time.time()
+for i in range(1000):
+    output = model(x)  # (batch, )
+t2 = time.time()
+print(f"PolynomialActivationV3 (GPU): {t2-t1} s")
+
+
+#####################################################################################
+print("\nloop 10000")
+model = PolynomialActivationV2(input_size=32, n_degree=5)
+x = torch.randn(1024, 32)  # (batch, input_size)
+t1 = time.time()
+for i in range(10000):
+    output = model(x)  # (batch, )
+t2 = time.time()
+print(f"PolynomialActivationV2 (CPU): {t2-t1} s")
+
+
+model = PolynomialActivationV2(input_size=32, n_degree=5).to(device)
+x = torch.randn(1024, 32).to(device)  # (batch, input_size)
+t1 = time.time()
+for i in range(10000):
+    output = model(x)  # (batch, )
+t2 = time.time()
+print(f"PolynomialActivationV2 (GPU): {t2-t1} s")
+
+
+model = PolynomialActivationV3(input_size=32, n_degree=5).to(device)
+x = torch.randn(1024, 32).to(device)  # (batch, input_size)
+t1 = time.time()
+for i in range(10000):
+    output = model(x)  # (batch, )
+t2 = time.time()
+print(f"PolynomialActivationV3 (GPU): {t2-t1} s")
