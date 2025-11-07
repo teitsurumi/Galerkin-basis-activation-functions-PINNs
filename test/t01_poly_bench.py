@@ -1,0 +1,67 @@
+import torch
+from torch import nn
+import triton
+import triton.language as tl
+
+from utils.activation import PolynomialActivationV1, PolynomialActivationV2
+
+# Triton 内核：高效计算多项式幂次
+@triton.jit
+def compute_powers_kernel(
+    x_ptr, out_ptr, 
+    batch_size, d, n_degree,
+    stride_x, stride_out
+):
+    # 每个线程处理一个 (batch, d) 元素
+    pid_batch = tl.program_id(0)
+    pid_d = tl.program_id(1)
+    
+    # 读取输入值 x
+    x_val = tl.load(x_ptr + pid_batch * stride_x + pid_d)
+    
+    # 初始化幂次结果（0次幂 = 1.0）
+    tl.store(out_ptr + pid_batch * stride_out + pid_d * n_degree, 1.0)
+    
+    # 递推计算 x^1, x^2, ..., x^n_degree
+    for i in range(1, n_degree + 1):
+        prev = tl.load(out_ptr + pid_batch * stride_out + pid_d * n_degree + i - 1)
+        current = prev * x_val
+        tl.store(out_ptr + pid_batch * stride_out + pid_d * n_degree + i, current)
+
+# Triton 高阶函数：封装内核调用
+def triton_compute_powers(x, n_degree):
+    batch_size, d = x.shape
+    n = n_degree + 1  # 次数 + 1 (0次幂)
+    out = torch.empty(batch_size, d, n, device=x.device, dtype=x.dtype)
+    
+    # 计算张量步长（用于 Triton 内核）
+    stride_x = x.stride(0) if x.stride(0) > x.stride(1) else x.stride(1)
+    stride_out = out.stride(0) if out.stride(0) > out.stride(1) else out.stride(1)
+    
+    # 启动 Triton 内核
+    grid = lambda meta: (batch_size, d)
+    compute_powers_kernel[grid](
+        x, out, batch_size, d, n_degree, stride_x, stride_out
+    )
+    return out
+
+class PolynomialActivationV3(nn.Module):
+    def __init__(self, input_size, n_degree):
+        super(PolynomialActivationV3, self).__init__()
+        self.d = input_size
+        self.n = n_degree + 1  # 包含 0 次幂
+        self.coefficients = nn.Parameter(torch.zeros(1, self.d, self.n))
+    
+    def forward(self, x):
+        # 使用 Triton 内核高效计算幂次
+        poly = triton_compute_powers(x, self.n - 1)  # n_degree = self.n - 1
+        # 与系数点积并求和
+        return (poly * self.coefficients).sum(dim=-1)
+
+
+# 初始化
+model = PolynomialActivationV2(input_size=32, n_degree=5)
+x = torch.randn(1024, 32)  # (batch, input_size)
+
+# 前向传播
+output = model(x)  # (batch, )
