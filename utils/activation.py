@@ -43,29 +43,6 @@ class SineActivationT3(nn.Module):
     def forward(self, x):
         return self.coefficients[0] * torch.sin(self.coefficients[1] * x + self.coefficients[2])
 
-class dampOscillate(nn.Module):
-    """omega > beta"""
-    def __init__(self, x0, beta, omega):
-        super(dampOscillate, self).__init__()
-        self.x0 = torch.tensor(x0, dtype=torch.float32)
-        self.beta = torch.tensor(beta, dtype=torch.float32)
-        self.omega = torch.tensor(omega, dtype=torch.float32)
-        self.param1 = self.x0
-        self.param2 = -self.beta
-        self.param3 = torch.sqrt(self.omega**2 - self.beta**2)
-
-    def forward(self, x):
-        return self.param1 * torch.exp(-self.beta * x) * torch.sin(self.param3 * x)
-
-class dampOscillateT(nn.Module):
-    def __init__(self):
-        super(dampOscillateT, self).__init__()
-        self.params = nn.Parameter(torch.randn(3))
-        self.register_parameter("activation coeff", self.params)
-
-    def forward(self, x):
-        return self.params[0] * torch.exp(-self.params[1] * x) * torch.sin(self.params[2] * x)
-
 
 class PolynomialActivationV1(nn.Module):
     def __init__(self, n_degree):

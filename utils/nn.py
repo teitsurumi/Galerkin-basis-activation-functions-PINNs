@@ -1,7 +1,6 @@
 import torch
 from torch import nn
 from utils.activation import SineActivation, SineActivationT, SineActivationT3
-from utils.activation import dampOscillate, dampOscillateT
 from utils.activation import TanhT, PolynomialActivationV2, ChebyshevActivation, FourierActivation
 import re
 from utils.data_structure import gradients
@@ -11,7 +10,7 @@ class FNN(nn.Module):
         super(FNN, self).__init__()
         self.activation_name = activation
         self.layers = layers
-        self.__simple_activation_name = ["relu", "sigmoid", "tanh", "sin", "dosc", "dosct"]
+        self.__simple_activation_name = ["relu", "sigmoid", "tanh", "sin"]
         self.__complex_activation_name = ["sint", "sintfull", "tanht", "cheby", "poly", "fourier"]
         if self.activation_name == "relu":
             self.activation = nn.ReLU()
@@ -21,10 +20,6 @@ class FNN(nn.Module):
             self.activation = nn.Tanh()
         elif self.activation_name == "sin":
             self.activation = SineActivation(T=2)  # 2
-        elif self.activation_name == "dosc":
-            self.activation = dampOscillate(1, 0.5, 1)
-        elif self.activation_name == "dosct":
-            self.activation = dampOscillateT()
         elif self.activation_name.startswith("sint"):
             match = re.search(r'\d+', self.activation_name)
             if match:
@@ -85,20 +80,5 @@ class FNN(nn.Module):
             net.add_module('Linear_layer_final', nn.Linear(self.layers[-2], self.layers[-1]))
         return net
 
-    def v_pred(self, x):
-        v = self.nn(x)
-        return v
-    
-    def dv2_pred(self, x):
-        v = self.v_pred(x)
-        dv1 = gradients(v, x)[0]
-        dv2 = gradients(dv1, x)[0]
-        return dv2
-    
     def forward(self, x):
-        v = self.v_pred(x)
-        dv1 = gradients(v, x)[0]
-        dv2 = gradients(dv1, x)[0]
-        dv3 = gradients(dv2, x)[0]
-        dv4 = gradients(dv3, x)[0]
-        return dv4
+        return self.nn(x)
