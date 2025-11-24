@@ -2,15 +2,26 @@ import torch
 from torch import nn
 import numpy as np
 
-class TanhT(nn.Module):
+class AdaptiveTanh(nn.Module):
     """trainable tanh"""
-    def __init__(self):
-        super(TanhT, self).__init__()
-        self.coefficients = nn.Parameter(torch.randn(2))  # Random initialization
-        self.register_parameter("activation coeff", self.coefficients)
+    def __init__(self, scale_factor=1):
+        super(AdaptiveTanh, self).__init__()
+        self.n = scale_factor
+        self.coefficients = nn.Parameter(torch.randn(1))  # Random initialization
     
     def forward(self, x):
-        return self.coefficients[0] * torch.tanh(2 * x)
+        return torch.tanh(self.coefficients[0] * self.n * x)
+
+class DyT(nn.Module):
+    """trainable tanh"""
+    def __init__(self, input_dim, init_alpha=1):
+        super(DyT, self).__init__()
+        self.alpha = nn.Parameter(torch.ones(1) * init_alpha)
+        self.beta  = nn.Parameter(torch.zeros(input_dim))
+        self.gamma = nn.Parameter(torch.ones(input_dim))
+    
+    def forward(self, x):
+        return self.gamma * torch.tanh(self.alpha * x) + self.beta
 
 class SineActivation(nn.Module):
     """`sin`"""
@@ -26,7 +37,6 @@ class SineActivationT(nn.Module):
     def __init__(self, T):
         super(SineActivationT, self).__init__()
         self.coefficients = nn.Parameter(torch.randn(1))  # Random initialization
-        self.register_parameter("activation coeff", self.coefficients)
         self.omega = 2*torch.pi / T
     
     def forward(self, x):
@@ -37,12 +47,21 @@ class SineActivationT3(nn.Module):
     def __init__(self, T):
         super(SineActivationT3, self).__init__()
         self.coefficients = nn.Parameter(torch.randn(3))  # Random initialization
-        self.register_parameter("activation coeff", self.coefficients)
         self.omega = 2*torch.pi / T
     
     def forward(self, x):
         return self.coefficients[0] * torch.sin(self.coefficients[1] * x + self.coefficients[2])
 
+class DynSine(nn.Module):
+    """`sin`"""
+    def __init__(self, input_dim, init_alpha=1):
+        super(DynSine, self).__init__()
+        self.alpha = nn.Parameter(torch.ones(1) * 2*torch.pi / init_alpha)
+        self.beta  = nn.Parameter(torch.zeros(input_dim))
+        self.gamma = nn.Parameter(torch.ones(input_dim))
+    
+    def forward(self, x):
+        return self.gamma * torch.sin(self.alpha * x) + self.beta
 
 class PolynomialActivationV1(nn.Module):
     def __init__(self, n_degree):
@@ -71,9 +90,9 @@ class PolynomialActivationV1(nn.Module):
         return poly_output
 
 class PolynomialActivationV2(nn.Module):
-    def __init__(self, input_size, n_degree):
+    def __init__(self, input_dim, n_degree):
         super(PolynomialActivationV2, self).__init__()
-        self.d = input_size
+        self.d = input_dim
         self.n = n_degree + 1
         self.coefficients = nn.Parameter(torch.zeros(1, self.d, self.n))  # Random initialization
     
@@ -85,9 +104,9 @@ class PolynomialActivationV2(nn.Module):
 
 # Chebyshev 激活
 class ChebyshevActivation(nn.Module):
-    def __init__(self, input_size, n_degree):
+    def __init__(self, input_dim, n_degree):
         super().__init__()
-        self.d = input_size
+        self.d = input_dim
         self.n = n_degree + 1
         self.weight = nn.Parameter(
             torch.zeros(1, self.d, self.n)
@@ -114,22 +133,22 @@ class ChebyshevActivation(nn.Module):
 
 
 class FourierActivation(nn.Module):
-    def __init__(self, inputdim, gridsize, addbias=False, smooth_initialization=False):
+    def __init__(self, input_dim, grid_size, addbias=False, smooth_initialization=False):
         super(FourierActivation, self).__init__()
-        self.gridsize= gridsize
-        self.inputdim = inputdim
+        self.grid_size= grid_size
+        self.input_dim = input_dim
         self.addbias = addbias
-        grid_norm_factor = (torch.arange(gridsize) + 1)**2 if smooth_initialization else np.sqrt(gridsize)
+        grid_norm_factor = (torch.arange(grid_size) + 1)**2 if smooth_initialization else np.sqrt(grid_size)
         self.fouriercoeffs = torch.nn.Parameter(
-            torch.randn(2,inputdim,gridsize) / (np.sqrt(inputdim) * grid_norm_factor)
+            torch.randn(2,input_dim,grid_size) / (np.sqrt(input_dim) * grid_norm_factor)
         )  # a_n, b_n
         if self.addbias:
-            self.bias = torch.nn.Parameter(torch.zeros(1,inputdim))
+            self.bias = torch.nn.Parameter(torch.zeros(1,input_dim))
 
-    # 不考虑 batch 的情况下，输入为 (samples, inputdim)
+    # 不考虑 batch 的情况下，输入为 (samples, input_dim)
     def forward(self, x):
         shape_throughout = x.shape
-        k = torch.reshape(torch.arange(1, self.gridsize+1, device=x.device), (1, 1, self.gridsize))
+        k = torch.reshape(torch.arange(1, self.grid_size+1, device=x.device), (1, 1, self.grid_size))
         x_reshaped = torch.reshape(x, (shape_throughout[0],shape_throughout[1],1))
         c = torch.cos(k * x_reshaped)
         s = torch.sin(k * x_reshaped)
