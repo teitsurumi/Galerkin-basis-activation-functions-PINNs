@@ -22,3 +22,4 @@ The activation functions include:
 - [FourierKAN](https://github.com/GistNoesis/FourierKAN)
 - [ChebyshevKAN](https://github.com/OkDevBlog/ChebyshevKAN)
 - [DyT](https://github.com/jiachenzhu/DyT)
+- [LAAF](https://github.com/AmeyaJagtap/Locally-Adaptive-Activation-Functions-Neural-Networks-)
