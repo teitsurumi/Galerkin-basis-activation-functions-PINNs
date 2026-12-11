@@ -62,14 +62,14 @@ def GaussJacobiWeights(Q: int, a, b):
     return (X, W)
 
 def Testfcn_Galerkin(n, sample):
-    """x^n 基函数"""
+    """x^n basis functions"""
     test = sample**n
     return test
 
 def Testfcn_PetrovGalerkin(n, sample):
-    """[-1, 1] 上的采样 （若采样不在该区间则无法使用简化的数值积分公式）
-    
-    该测试函数是 Legendre 函数的 n+1 项 + n 项，符合紧支撑性
+    """Compact support sample array on [-1, 1]
+
+    The n-th & (n+1)-th term of the Legendre set.
     """
     test  = Jacobi(n+1, 0, 0, sample) - Jacobi(n-1, 0, 0, sample)
     return test
