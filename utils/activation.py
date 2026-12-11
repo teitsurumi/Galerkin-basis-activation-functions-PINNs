@@ -102,7 +102,6 @@ class PolynomialActivationV2(nn.Module):
         return poly_output
 
 
-# Chebyshev 激活
 class ChebyshevActivation(nn.Module):
     def __init__(self, input_dim, n_degree):
         super().__init__()
@@ -145,7 +144,6 @@ class FourierActivation(nn.Module):
         if self.addbias:
             self.bias = torch.nn.Parameter(torch.zeros(1,input_dim))
 
-    # 不考虑 batch 的情况下，输入为 (samples, input_dim)
     def forward(self, x):
         shape_throughout = x.shape
         k = torch.reshape(torch.arange(1, self.grid_size+1, device=x.device), (1, 1, self.grid_size))
